@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>学生管理系统</title>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <style>
+        body {
+            font-family: Arial;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 100px;
+        }
+
+        .form-group {
+            margin: 10px 0;
+        }
+
+        input {
+            padding: 8px;
+            margin: 0 5px;
+            border: 1px solid #ddd;
+        }
+
+        button {
+            padding: 8px 15px;
+            background: rgba(0, 186, 59, 0.74);
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .student-item {
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #eee;
+            border-radius: 5px;
+        }
+
+        .delete-btn {
+            background: #3578dc;
+            margin-left: 15px;
+        }
+    </style>
+</head>
+<body>
+<h1>学生管理系统</h1>
+
+<div>
+    <input type="text" id="student_id" placeholder="学号">
+    <input type="text" id="name" placeholder="姓名">
+    <input type="number" id="age" placeholder="年龄">
+    <input type="text" id="major" placeholder="专业">
+    <button onclick="addStudent()">添加学生</button>
+</div>
+
+<div id="student-list"></div>
+
+<script>
+    function loadStudents() {
+        axios.get('/api/students')
+            .then(response => {
+                displayStudents(response.data);
+            });
+    }
+
+    function addStudent() {
+        const data = {
+            student_id: document.getElementById('student_id').value,
+            name: document.getElementById('name').value,
+            age: document.getElementById('age').value,
+            major: document.getElementById('major').value
+        };
+        if (!data.student_id || !data.name || !data.age || !data.major) {
+            alert('所有字段都必须填写！');
+            return;
+        }
+        if (!/^\d+$/.test(data.student_id)) {
+            alert('学号必须是数字！');
+            return;
+        }
+        if (data.age < 16 || data.age > 30) {
+            alert('年龄必须在16-30岁之间！');
+            return;
+        }
+
+
+        axios.post('/api/students', data)
+            .then(() => {
+                loadStudents();
+                clearForm();
+            });
+    }
+
+    // ✅ 修正后的显示函数
+    function displayStudents(students) {
+        const html = Object.keys(students).map(id =>
+            `<div style="margin: 10px 0; padding: 5px; border: 1px solid #ccc;">
+                    ${id} - ${students[id].name} - ${students[id].age}岁 - ${students[id].major}
+                    <button onclick="deleteStudent('${id}')" style="margin-left: 20px; color: #ff0000;">删除</button>
+                </div>`
+        ).join('');
+        document.getElementById('student-list').innerHTML = html;
+    }
+
+    function clearForm() {
+        document.getElementById('student_id').value = '';
+        document.getElementById('name').value = '';
+        document.getElementById('age').value = '';
+        document.getElementById('major').value = '';
+    }
+
+    function deleteStudent(studentId) {
+        if (confirm('确定删除这个学生吗？')) {
+            axios.delete(`/api/students/${studentId}`)
+                .then(() => {
+                    alert('删除成功！');
+                    loadStudents();
+                })
+                .catch(error => {
+                    alert('删除失败：' + error.response.data.error);
+                });
+        }
+    }
+
+    // 页面加载时获取学生列表
+    loadStudents();
+</script>
+</body>
+</html>
