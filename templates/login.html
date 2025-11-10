@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>登录 - 学生管理系统</title>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 20px;
+        }
+        .auth-container {
+            border: 1px solid #ddd;
+            padding: 30px;
+            border-radius: 8px;
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+        .form-group {
+            margin: 15px 0;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #007cba;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px 0;
+        }
+        button:hover {
+            background: #005a87;
+        }
+        .switch-mode {
+            text-align: center;
+            margin-top: 15px;
+        }
+        .switch-mode span {
+            color: #007cba;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        .error {
+            color: red;
+            text-align: center;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <h2 id="form-title">用户登录</h2>
+
+        <div id="error-message" class="error" style="display: none;"></div>
+
+        <div id="login-form">
+            <div class="form-group">
+                <input type="text" id="login-username" placeholder="用户名">
+            </div>
+            <div class="form-group">
+                <input type="password" id="login-password" placeholder="密码">
+            </div>
+            <button onclick="login()">登录</button>
+
+            <div class="switch-mode">
+                没有账号？<span onclick="showRegister()">立即注册</span>
+            </div>
+        </div>
+
+        <div id="register-form" style="display: none;">
+            <div class="form-group">
+                <input type="text" id="register-username" placeholder="用户名">
+            </div>
+            <div class="form-group">
+                <input type="password" id="register-password" placeholder="密码">
+            </div>
+            <div class="form-group">
+                <input type="password" id="confirm-password" placeholder="确认密码">
+            </div>
+            <button onclick="register()">注册</button>
+
+            <div class="switch-mode">
+                已有账号？<span onclick="showLogin()">立即登录</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('error-message').style.display = 'none';
+        }
+
+        function showLogin() {
+            document.getElementById('form-title').textContent = '用户登录';
+            document.getElementById('login-form').style.display = 'block';
+            document.getElementById('register-form').style.display = 'none';
+            hideError();
+        }
+
+        function showRegister() {
+            document.getElementById('form-title').textContent = '用户注册';
+            document.getElementById('login-form').style.display = 'none';
+            document.getElementById('register-form').style.display = 'block';
+            hideError();
+        }
+
+        function login() {
+            const data = {
+                username: document.getElementById('login-username').value.trim(),
+                password: document.getElementById('login-password').value.trim()
+            };
+
+            if (!data.username || !data.password) {
+                showError('用户名和密码不能为空');
+                return;
+            }
+
+            axios.post('/api/login', data)
+                .then(() => {
+                    window.location.href = '/';
+                })
+                .catch(error => {
+                    showError(error.response?.data?.error || '登录失败');
+                });
+        }
+
+        function register() {
+            const data = {
+                username: document.getElementById('register-username').value.trim(),
+                password: document.getElementById('register-password').value.trim()
+            };
+            const confirmPassword = document.getElementById('confirm-password').value.trim();
+
+            if (!data.username || !data.password) {
+                showError('用户名和密码不能为空');
+                return;
+            }
+
+            if (data.password !== confirmPassword) {
+                showError('两次输入的密码不一致');
+                return;
+            }
+
+            if (data.password.length < 6) {
+                showError('密码长度至少6位');
+                return;
+            }
+
+            axios.post('/api/register', data)
+                .then(() => {
+                    alert('注册成功！请登录');
+                    showLogin();
+                })
+                .catch(error => {
+                    showError(error.response?.data?.error || '注册失败');
+                });
+        }
+
+        // 回车键支持
+        document.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                if (document.getElementById('login-form').style.display !== 'none') {
+                    login();
+                } else {
+                    register();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

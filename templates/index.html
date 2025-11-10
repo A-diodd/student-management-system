@@ -1,129 +1,309 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>学生管理系统</title>
+    <title>学生管理系统 - 数据库版</title>
     <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
     <style>
+        * { box-sizing: border-box; }
         body {
-            font-family: Arial;
-            max-width: 900px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1000px;
             margin: 0 auto;
-            padding: 100px;
+            padding: 20px;
+            background: #f5f5f5;
         }
-
+        .auth-info {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            margin-bottom: 25px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .login-prompt {
+            text-align: center;
+            padding: 50px 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin: 50px 0;
+        }
+        .login-link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        .login-link:hover {
+            text-decoration: underline;
+        }
+        .main-app {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
         .form-group {
-            margin: 10px 0;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr auto;
+            gap: 10px;
+            margin: 25px 0;
+            align-items: end;
         }
-
-        input {
-            padding: 8px;
-            margin: 0 5px;
-            border: 1px solid #ddd;
+        .form-group input {
+            padding: 12px;
+            border: 2px solid #e1e1e1;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
         }
-
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
         button {
-            padding: 8px 15px;
-            background: rgba(0, 186, 59, 0.74);
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             border: none;
+            border-radius: 6px;
             cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
         }
-
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
         .student-item {
-            padding: 10px;
-            margin: 5px 0;
-            border: 1px solid #eee;
-            border-radius: 5px;
+            padding: 15px;
+            margin: 8px 0;
+            border: 1px solid #e1e1e1;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color 0.2s;
         }
-
+        .student-item:hover {
+            background: #f8f9fa;
+        }
+        .student-info {
+            flex: 1;
+        }
+        .student-id {
+            font-weight: bold;
+            color: #667eea;
+        }
         .delete-btn {
-            background: #3578dc;
-            margin-left: 15px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            padding: 8px 16px;
+            font-size: 12px;
+        }
+        .stats-panel {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #667eea;
         }
     </style>
 </head>
 <body>
-<h1>学生管理系统</h1>
+    <div id="app">
+        <!-- 认证信息 -->
+        <div id="auth-info" class="auth-info" style="display: none;">
+            <div>
+                <strong>欢迎回来！</strong>
+                <span id="username" style="margin-left: 10px;"></span>
+            </div>
+            <div>
+                <button onclick="showStats()" style="background: rgba(255,255,255,0.2); margin-right: 10px;">统计信息</button>
+                <button onclick="logout()" style="background: rgba(255,255,255,0.2);">退出登录</button>
+            </div>
+        </div>
 
-<div>
-    <input type="text" id="student_id" placeholder="学号">
-    <input type="text" id="name" placeholder="姓名">
-    <input type="number" id="age" placeholder="年龄">
-    <input type="text" id="major" placeholder="专业">
-    <button onclick="addStudent()">添加学生</button>
-</div>
+        <!-- 登录提示 -->
+        <div id="login-prompt" class="login-prompt">
+            <h2>欢迎使用学生管理系统</h2>
+            <p>请登录后管理您的学生信息</p>
+            <a href="/login" class="login-link">点击登录 →</a>
+        </div>
 
-<div id="student-list"></div>
+        <!-- 主应用 -->
+        <div id="main-app" class="main-app" style="display: none;">
+            <h1>🎓 学生信息管理系统</h1>
 
-<script>
-    function loadStudents() {
-        axios.get('/api/students')
-            .then(response => {
-                displayStudents(response.data);
-            });
-    }
+            <!-- 统计面板 -->
+            <div id="stats-panel" class="stats-panel" style="display: none;">
+                <h3>📊 数据统计</h3>
+                <div id="stats-content"></div>
+            </div>
 
-    function addStudent() {
-        const data = {
-            student_id: document.getElementById('student_id').value,
-            name: document.getElementById('name').value,
-            age: document.getElementById('age').value,
-            major: document.getElementById('major').value
-        };
-        if (!data.student_id || !data.name || !data.age || !data.major) {
-            alert('所有字段都必须填写！');
-            return;
-        }
-        if (!/^\d+$/.test(data.student_id)) {
-            alert('学号必须是数字！');
-            return;
-        }
-        if (data.age < 16 || data.age > 30) {
-            alert('年龄必须在16-30岁之间！');
-            return;
-        }
+            <!-- 添加学生表单 -->
+            <div class="form-group">
+                <div>
+                    <label>学号</label>
+                    <input type="text" id="student_id" placeholder="请输入学号">
+                </div>
+                <div>
+                    <label>姓名</label>
+                    <input type="text" id="name" placeholder="请输入姓名">
+                </div>
+                <div>
+                    <label>年龄</label>
+                    <input type="number" id="age" placeholder="16-30" min="16" max="30">
+                </div>
+                <div>
+                    <label>专业</label>
+                    <input type="text" id="major" placeholder="请输入专业">
+                </div>
+                <div>
+                    <button onclick="addStudent()">➕ 添加学生</button>
+                </div>
+            </div>
 
+            <!-- 学生列表 -->
+            <div id="student-list"></div>
+        </div>
+    </div>
 
-        axios.post('/api/students', data)
-            .then(() => {
-                loadStudents();
-                clearForm();
-            });
-    }
+    <script>
+        let currentUser = null;
 
-    // ✅ 修正后的显示函数
-    function displayStudents(students) {
-        const html = Object.keys(students).map(id =>
-            `<div style="margin: 10px 0; padding: 5px; border: 1px solid #ccc;">
-                    ${id} - ${students[id].name} - ${students[id].age}岁 - ${students[id].major}
-                    <button onclick="deleteStudent('${id}')" style="margin-left: 20px; color: #ff0000;">删除</button>
-                </div>`
-        ).join('');
-        document.getElementById('student-list').innerHTML = html;
-    }
-
-    function clearForm() {
-        document.getElementById('student_id').value = '';
-        document.getElementById('name').value = '';
-        document.getElementById('age').value = '';
-        document.getElementById('major').value = '';
-    }
-
-    function deleteStudent(studentId) {
-        if (confirm('确定删除这个学生吗？')) {
-            axios.delete(`/api/students/${studentId}`)
-                .then(() => {
-                    alert('删除成功！');
-                    loadStudents();
+        // 检查认证状态
+        function checkAuth() {
+            axios.get('/api/check_auth')
+                .then(response => {
+                    if (response.data.authenticated) {
+                        currentUser = response.data.user;
+                        showMainApp();
+                    } else {
+                        showLoginPrompt();
+                    }
                 })
-                .catch(error => {
-                    alert('删除失败：' + error.response.data.error);
+                .catch(() => {
+                    showLoginPrompt();
                 });
         }
-    }
 
-    // 页面加载时获取学生列表
-    loadStudents();
-</script>
+        function showMainApp() {
+            document.getElementById('auth-info').style.display = 'block';
+            document.getElementById('login-prompt').style.display = 'none';
+            document.getElementById('main-app').style.display = 'block';
+            document.getElementById('username').textContent = currentUser.username;
+            loadStudents();
+        }
+
+        function showLoginPrompt() {
+            document.getElementById('auth-info').style.display = 'none';
+            document.getElementById('login-prompt').style.display = 'block';
+            document.getElementById('main-app').style.display = 'none';
+        }
+
+        function showLogin() {
+            window.location.href = '/login';
+        }
+
+        function logout() {
+            axios.post('/api/logout')
+                .then(() => {
+                    currentUser = null;
+                    showLoginPrompt();
+                });
+        }
+
+        // 学生管理功能
+        function loadStudents() {
+            axios.get('/api/students')
+                .then(response => {
+                    displayStudents(response.data);
+                })
+                .catch(error => {
+                    if (error.response?.status === 401) {
+                        showLoginPrompt();
+                    }
+                });
+        }
+
+        function addStudent() {
+            const data = {
+                student_id: document.getElementById('student_id').value.trim(),
+                name: document.getElementById('name').value.trim(),
+                age: document.getElementById('age').value.trim(),
+                major: document.getElementById('major').value.trim()
+            };
+
+            // 前端验证
+            if (!data.student_id || !data.name || !data.age || !data.major) {
+                alert('所有字段都必须填写！');
+                return;
+            }
+
+            if (!/^\d+$/.test(data.student_id)) {
+                alert('学号必须是数字！');
+                return;
+            }
+
+            const ageNum = parseInt(data.age);
+            if (isNaN(ageNum) || ageNum < 16 || ageNum > 30) {
+                alert('年龄必须是16-30之间的数字！');
+                return;
+            }
+
+            axios.post('/api/students', data)
+                .then(() => {
+                    loadStudents();
+                    clearForm();
+                    alert('添加成功！');
+                })
+                .catch(error => {
+                    alert('添加失败：' + (error.response?.data?.error || '未知错误'));
+                });
+        }
+
+        function displayStudents(students) {
+            const html = Object.keys(students).map(id =>
+                `<div class="student-item">
+                    <div>
+                        ${id} - ${students[id].name} - ${students[id].age}岁 - ${students[id].major}
+                    </div>
+                    <button class="delete-btn" onclick="deleteStudent('${id}')">删除</button>
+                </div>`
+            ).join('');
+            document.getElementById('student-list').innerHTML = html;
+        }
+
+        function clearForm() {
+            document.getElementById('student_id').value = '';
+            document.getElementById('name').value = '';
+            document.getElementById('age').value = '';
+            document.getElementById('major').value = '';
+        }
+
+        function deleteStudent(studentId) {
+            if (confirm('确定删除这个学生吗？')) {
+                axios.delete(`/api/students/${studentId}`)
+                    .then(() => {
+                        alert('删除成功！');
+                        loadStudents();
+                    })
+                    .catch(error => {
+                        alert('删除失败：' + (error.response?.data?.error || '未知错误'));
+                    });
+            }
+        }
+
+        // 页面加载时检查认证状态
+        checkAuth();
+    </script>
 </body>
 </html>
